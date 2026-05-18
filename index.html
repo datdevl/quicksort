@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QUICK SORT • CYBERSPACE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #22d3ee;
+            --accent: #c026d3;
+            --pivot: #f43f5e;
+            --success: #4ade80;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #0f172a 50%, #020617 100%);
+            color: #e0f2fe;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 30% 40%, rgba(34,211,238,0.18) 0%, transparent 60%),
+                        radial-gradient(circle at 70% 70%, rgba(192,38,211,0.18) 0%, transparent 60%);
+            animation: cyberDrift 60s linear infinite;
+            z-index: -2;
+        }
+
+        @keyframes cyberDrift { 0% { background-position: 0% 50%; } 100% { background-position: 120% 150%; } }
+
+        .header { text-align: center; padding: 40px 20px 25px; }
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 4.1rem;
+            letter-spacing: -5px;
+            background: linear-gradient(90deg, #22d3ee, #c026d3, #67e8f9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1.7fr 480px;
+            gap: 30px;
+            max-width: 1750px;
+            margin: 0 auto;
+            padding: 0 30px;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(28px);
+            border: 1px solid rgba(103, 232, 249, 0.25);
+            border-radius: 28px;
+            box-shadow: 0 35px 80px rgba(0,0,0,0.75);
+        }
+
+        .controls {
+            padding: 28px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: flex-end;
+        }
+
+        label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--primary); }
+
+        input[type="text"] { width: 100%; background: rgba(0,0,0,0.6); border: 1px solid rgba(34,211,238,0.5); color: white; padding: 16px 20px; border-radius: 18px; }
+
+        button {
+            padding: 15px 26px;
+            border-radius: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary { background: linear-gradient(90deg, #22d3ee, #67e8f9); color: #0f172a; }
+        .btn-step { background: linear-gradient(90deg, #c026d3, #db2777); color: white; }
+        .btn-secondary { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+
+        button:hover:not(:disabled) { transform: translateY(-4px) scale(1.05); }
+
+        .stage {
+            height: 580px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 9px;
+            padding: 60px 40px 50px;
+            background: linear-gradient(to bottom, rgba(15,23,42,0.9), rgba(2,6,23,0.95));
+            border-radius: 0 0 28px 28px;
+        }
+
+        .bar {
+            flex: 1;
+            min-width: 26px;
+            max-width: 46px;
+            background: linear-gradient(180deg, #22d3ee, #0ea5e9);
+            border-radius: 12px 12px 4px 4px;
+            position: relative;
+            transition: all 0.45s ease;
+            box-shadow: 0 10px 25px rgba(34, 211, 238, 0.35);
+        }
+
+        .bar::after {
+            content: attr(data-value);
+            position: absolute;
+            top: -36px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .pivot { background: linear-gradient(180deg, #f43f5e, #e11d48) !important; transform: scale(1.18); box-shadow: 0 0 45px #f43f5e; }
+        .left { box-shadow: 0 0 0 3px #22d3ee inset; }
+        .right { box-shadow: 0 0 0 3px #c026d3 inset; }
+        .comparing { background: linear-gradient(180deg, #eab308, #ca8a04) !important; }
+        .sorted { background: linear-gradient(180deg, #4ade80, #22c55e) !important; box-shadow: 0 0 35px #4ade80; }
+
+        .legend { padding: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.95rem; }
+        .legend-item { display: flex; align-items: center; gap: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>QUICK SORT</h1>
+        <p style="color:#67e8f9; font-size:1.15rem;">CYBERSPACE PRO</p>
+    </div>
+
+    <div class="container">
+        <div>
+            <div class="glass-panel controls">
+                <div style="flex:1.5">
+                    <label>MẢNG NHẬP</label>
+                    <input type="text" id="input-data" value="64, 34, 25, 12, 22, 11, 90, 88, 45, 67, 39">
+                </div>
+                <div>
+                    <label>TỐC ĐỘ</label>
+                    <input type="range" id="speed" min="100" max="1500" value="600" style="width:100%;">
+                    <div id="speed-val" style="text-align:center; margin-top:6px; color:var(--primary); font-weight:700;">600ms</div>
+                </div>
+
+                <button class="btn-secondary" id="btn-rand"><i class="fas fa-dice"></i> NGẪU NHIÊN</button>
+                <button class="btn-primary" id="btn-start"><i class="fas fa-play"></i> CHẠY TỰ ĐỘNG</button>
+                <button class="btn-step" id="btn-step"><i class="fas fa-step-forward"></i> STEP</button>
+                <button class="btn-secondary" id="btn-pause" disabled><i class="fas fa-pause"></i> TẠM DỪNG</button>
+            </div>
+
+            <div class="glass-panel stage" id="stage"></div>
+        </div>
+
+        <div>
+            <div class="glass-panel legend">
+                <div class="legend-item"><div style="width:26px;height:26px;background:linear-gradient(#22d3ee,#0ea5e9);border-radius:6px;"></div> Thanh thường</div>
+                <div class="legend-item"><div style="width:26px;height:26px;background:linear-gradient(#f43f5e,#e11d48);border-radius:6px;"></div> Pivot</div>
+                <div class="legend-item"><div style="width:26px;height:26px;background:linear-gradient(#eab308,#ca8a04);border-radius:6px;"></div> So sánh</div>
+                <div class="legend-item"><div style="width:26px;height:26px;background:linear-gradient(#4ade80,#22c55e);border-radius:6px;"></div> Đã sắp xếp</div>
+            </div>
+
+            <div class="glass-panel log-container" id="log-display" style="margin-top:20px; height: 320px; overflow-y:auto; padding:25px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const stage = document.getElementById('stage');
+        const logDisplay = document.getElementById('log-display');
+        const inputData = document.getElementById('input-data');
+        const speedInput = document.getElementById('speed');
+        const speedVal = document.getElementById('speed-val');
+        const btnStart = document.getElementById('btn-start');
+        const btnStep = document.getElementById('btn-step');
+        const btnRand = document.getElementById('btn-rand');
+        const btnPause = document.getElementById('btn-pause');
+
+        let array = [];
+        let isRunning = false;
+        let isPaused = false;
+        let pauseResolve = null;
+
+        // Để hỗ trợ STEP
+        let callStack = [];
+        let currentLow = 0;
+        let currentHigh = 0;
+        let currentPhase = 'partition';
+
+        function addLog(msg, color = '#67e8f9') {
+            const div = document.createElement('div');
+            div.style.padding = "13px 16px";
+            div.style.marginBottom = "10px";
+            div.style.background = "rgba(15,23,42,0.7)";
+            div.style.borderRadius = "14px";
+            div.style.borderLeft = `5px solid ${color}`;
+            div.innerHTML = msg;
+            logDisplay.prepend(div);
+            if (logDisplay.children.length > 25) logDisplay.removeChild(logDisplay.lastChild);
+        }
+
+        function renderBars(pivotIndex = -1, left = -1, right = -1) {
+            stage.innerHTML = '';
+            const maxVal = Math.max(...array, 1);
+            array.forEach((val, i) => {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = `${(val / maxVal) * 88}%`;
+                bar.setAttribute('data-value', val);
+
+                if (i === pivotIndex) bar.classList.add('pivot');
+                if (i === left) bar.classList.add('left');
+                if (i === right) bar.classList.add('right');
+
+                stage.appendChild(bar);
+            });
+        }
+
+        function generateRandom() {
+            if (isRunning) return;
+            const size = 11;
+            array = Array.from({ length: size }, () => Math.floor(Math.random() * 95) + 10);
+            inputData.value = array.join(', ');
+            renderBars();
+            addLog('<strong>⚡ Mảng Cyber mới đã tạo</strong>', '#c026d3');
+        }
+
+        const wait = ms => new Promise(r => isPaused ? (pauseResolve = r) : setTimeout(r, ms));
+
+        // Partition function with visualization
+        async function partition(low, high) {
+            const bars = stage.querySelectorAll('.bar');
+            const pivot = array[high];
+            addLog(`<strong>Pivot = ${pivot}</strong> (vị trí ${high})`, '#f43f5e');
+
+            let i = low - 1;
+
+            for (let j = low; j < high; j++) {
+                renderBars(high, i+1, j);  // highlight left & right
+                await wait(parseInt(speedInput.value));
+
+                if (array[j] < pivot) {
+                    i++;
+                    if (i !== j) {
+                        [array[i], array[j]] = [array[j], array[i]];
+                        renderBars(high, i, j);
+                        await wait(280);
+                    }
+                }
+            }
+
+            [array[i+1], array[high]] = [array[high], array[i+1]];
+            renderBars();
+            await wait(400);
+
+            return i + 1;
+        }
+
+        // STEP function
+        async function step() {
+            if (isRunning) return;
+            isRunning = true;
+
+            if (callStack.length === 0) {
+                callStack.push({low: 0, high: array.length-1});
+            }
+
+            // Logic STEP sẽ được cải tiến dần (hiện tại thực hiện một partition)
+            const {low, high} = callStack[callStack.length-1];
+            if (low >= high) {
+                callStack.pop();
+                isRunning = false;
+                return;
+            }
+
+            const pi = await partition(low, high);
+            addLog(`Hoàn thành partition → Pivot tại vị trí <strong>${pi}</strong>`, '#4ade80');
+
+            // Push recursive calls vào stack
+            if (pi + 1 < high) callStack.push({low: pi+1, high});
+            if (low < pi - 1) callStack.push({low, high: pi-1});
+            else callStack.pop();
+
+            isRunning = false;
+        }
+
+        btnStep.onclick = step;
+
+        btnStart.onclick = async () => {
+            if (isRunning) return;
+            isRunning = true;
+            btnStart.disabled = true;
+            btnStep.disabled = true;
+
+            const vals = inputData.value.split(',').map(n => parseInt(n.trim())).filter(n => !isNaN(n));
+            if (vals.length < 2) return alert("Nhập ít nhất 2 số!");
+
+            array = [...vals];
+            renderBars();
+            addLog('<strong>⚡ BẮT ĐẦU QUICK SORT</strong>', '#22d3ee');
+
+            // Simple recursive call for Auto mode
+            async function autoQuick(low, high) {
+                if (low >= high) return;
+                const pi = await partition(low, high);
+                await autoQuick(low, pi - 1);
+                await autoQuick(pi + 1, high);
+            }
+
+            await autoQuick(0, array.length - 1);
+
+            stage.querySelectorAll('.bar').forEach(b => b.classList.add('sorted'));
+            addLog('<strong>✅ HOÀN THÀNH QUICK SORT!</strong>', '#4ade80');
+
+            isRunning = false;
+            btnStart.disabled = false;
+            btnStep.disabled = false;
+        };
+
+        btnRand.onclick = generateRandom;
+
+        speedInput.addEventListener('input', () => speedVal.textContent = speedInput.value + 'ms');
+
+        btnPause.onclick = () => {
+            isPaused = !isPaused;
+            if (!isPaused && pauseResolve) pauseResolve();
+            btnPause.innerHTML = isPaused 
+                ? `<i class="fas fa-play"></i> TIẾP TỤC` 
+                : `<i class="fas fa-pause"></i> TẠM DỪNG`;
+        };
+
+        window.onload = () => {
+            generateRandom();
+            addLog('🌌 Chào mừng đến với <strong>Quick Sort Cyberspace Pro</strong>', '#22d3ee');
+        };
+    </script>
+</body>
+</html>
